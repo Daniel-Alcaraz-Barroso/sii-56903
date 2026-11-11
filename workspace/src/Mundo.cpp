@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
-
+#include <sys/mman.h>
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -118,6 +118,18 @@ void CMundo::OnDraw()
 
 void CMundo::OnTimer(int value)
 {	
+	//cambios 11/11
+	datos->raqueta1 = jugador1;
+	datos->esfera = esfera;
+	
+	if (datos->accion == 1)
+		OnKeyboardDown('w', 0, 0);
+	else if (datos->accion == -1)
+		OnKeyboardDown('s', 0, 0);
+	else if (datos->accion == 0)
+	        jugador1.velocidad.y = 0;
+		
+	
 	jugador1.Mueve(0.025f);
 	jugador2.Mueve(0.025f);
 	esfera.Mueve(0.025f);
@@ -213,5 +225,20 @@ void CMundo::Init()
 	if((identificador_tuberia = open ("FIFO", O_WRONLY)) < 0){
 		perror("No puede abrirse el FIFO");
 	}
+	
+	//cambios 11/11
+	int fd = open("/tmp/datosbot", O_RDWR | O_CREAT | O_TRUNC, 0666);
+	if (fd == -1)
+		{ perror("Error al crear el fichero"); exit(1); }
+		
+	ftruncate(fd, sizeof(DatosMemCompartida));
+	char* direccion = (char*)mmap(NULL, sizeof(DatosMemCompartida), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+	if (direccion == MAP_FAILED) 
+		{ perror("Error en mmap"); close(fd); exit(1); }
+	
+	close (fd);
+	
+	datos = (DatosMemCompartida*)direccion;
+	datos->accion = 0;
 	
 }
